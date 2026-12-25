@@ -1,15 +1,39 @@
 name: second-work-flow
-on: 
-    push:
-    workflow_dispatch:
+on:
+  push:
+  workflow_dispatch:
 jobs:
-    first-job:
-        runs-on: ubuntu-latest
-        steps:
-            - name: Print Message
-              run: echo "This is the first job in the second workflow."
-    second-job:
-        runs-on: umbuntu-latest
-        steps:
-            - name: Bye Message
-              run: echo "This is the second job in the second workflow."
+  first-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print Message
+        run: echo "This is the first job in the second workflow."
+
+  second-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bye Message
+        run: echo "This is the second job in the second workflow."
+
+  notify:
+    if: always()
+    needs: [first-job, second-job]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Email workflow results
+        uses: dawidd6/action-send-mail@v3
+        with:
+          server_address: ${{ vars.MAIL_SERVER }}
+          server_port: ${{ vars.MAIL_PORT }}
+          secure: ${{ vars.MAIL_SECURE }}
+          username: ${{ secrets.MAIL_USERNAME }}
+          password: ${{ secrets.MAIL_PASSWORD }}
+          to: ${{ secrets.MAIL_TO }}
+          from: ${{ secrets.MAIL_USERNAME }}
+          subject: "GitHub Actions: ${{ github.workflow }} ${{ needs.first-job.result == 'success' && needs.second-job.result == 'success' && 'succeeded' || 'failed' }}"
+          body: |
+            Workflow: ${{ github.workflow }}
+            Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+            First job: ${{ needs.first-job.result }}
+            Second job: ${{ needs.second-job.result }}
