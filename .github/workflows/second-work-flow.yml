@@ -16,23 +16,36 @@ jobs:
         run: echo "This is the second job in the second workflow."
 
   notify:
+    name: Send Email Notification
     if: always()
     needs: [first-job, second-job]
     runs-on: ubuntu-latest
+
     steps:
+      - name: Validate email configuration
+        run: |
+          if [[ -z "${{ vars.MAIL_SERVER }}" || -z "${{ vars.MAIL_PORT }}" || -z "${{ vars.MAIL_SECURE }}" || -z "${{ secrets.MAIL_USERNAME }}" || -z "${{ secrets.MAIL_PASSWORD }}" || -z "${{ secrets.MAIL_TO }}" ]]; then
+            echo "Email configuration is incomplete. Please check your variables and secrets."
+            exit 1
+          fi 
       - name: Email workflow results
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: ${{ vars.MAIL_SERVER }}
           server_port: ${{ vars.MAIL_PORT }}
           secure: ${{ vars.MAIL_SECURE }}
+
           username: ${{ secrets.MAIL_USERNAME }}
           password: ${{ secrets.MAIL_PASSWORD }}
+
           to: ${{ secrets.MAIL_TO }}
-          from: ${{ secrets.MAIL_USERNAME }}
+          from: "GitHub Actions <${{ secrets.MAIL_USERNAME }}>"
+
           subject: "GitHub Actions: ${{ github.workflow }} ${{ needs.first-job.result == 'success' && needs.second-job.result == 'success' && 'succeeded' || 'failed' }}"
+
           body: |
             Workflow: ${{ github.workflow }}
+            Repository: ${{ github.repository }}
             Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
             First job: ${{ needs.first-job.result }}
